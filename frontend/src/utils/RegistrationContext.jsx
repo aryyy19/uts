@@ -1,8 +1,11 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 // Menghubungkan RegistrationContext dengan Axios
 import apiClient from "./apiClient.js";
+
+// Mengambil informasi pengguna yang sedang login
+import { useAuth } from "./AuthContext";
 
 // Membuat context khusus pendaftaran
 const RegistrationContext = createContext();
@@ -11,17 +14,34 @@ const RegistrationContext = createContext();
 export const RegistrationProvider = ({ children }) => {
   const queryClient = useQueryClient();
 
-  // Mengambil data pendaftaran dari Laravel API
+  // Mengambil informasi pengguna yang sedang login
+  const { user } = useAuth();
+  const [filters, setFilters] = useState({ search: "", status: "", page: 1 });
+
+  // Mengambil data pendaftaran khusus admin
   const {
     data: registrationData,
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["registrations"],
+    // Memisahkan cache data berdasarkan role pengguna
+    queryKey: ["registrations", user?.id, filters],
+
+    // Mengambil data pendaftar dari Laravel API
     queryFn: async () => {
-      const res = await apiClient.get("/registrations");
+      const res = await apiClient.get("/registrations", { params: filters });
       return res.data;
     },
+
+    // Request hanya dijalankan ketika admin login
+    enabled: user?.role === "admin",
+  });
+
+  const { data: myRegistration, isLoading: isMineLoading, isError: isMineError } = useQuery({
+    queryKey: ["my-registration", user?.id],
+    queryFn: async () => (await apiClient.get("/my-registration")).data.data,
+    enabled: user?.role === "user",
+    refetchInterval: 30_000,
   });
 
   // Mengambil data pendaftar berdasarkan ID
@@ -38,13 +58,16 @@ export const RegistrationProvider = ({ children }) => {
     await queryClient.invalidateQueries({
       queryKey: ["registrations"],
     });
+    await queryClient.invalidateQueries({ queryKey: ["my-registration"] });
 
     return res.data;
   };
 
   // Memperbarui data pendaftaran
   const updateRegistration = async ({ id, data }) => {
-    const res = await apiClient.put(`/registrations/${id}`, data);
+    const res = data instanceof FormData
+      ? await apiClient.post(`/registrations/${id}`, data)
+      : await apiClient.put(`/registrations/${id}`, data);
 
     // Memperbarui data pendaftaran setelah update
     await queryClient.invalidateQueries({
@@ -71,6 +94,11 @@ export const RegistrationProvider = ({ children }) => {
     <RegistrationContext.Provider
       value={{
         registrations: registrationData?.data || [],
+        filters,
+        setFilters,
+        myRegistration,
+        isMineLoading,
+        isMineError,
         pagination: registrationData,
         isLoading,
         isError,

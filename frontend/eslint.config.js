@@ -18,4 +18,8 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    files: ['src/utils/*Context.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

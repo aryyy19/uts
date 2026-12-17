@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 // Mengambil fungsi login dari AuthContext
@@ -43,7 +43,7 @@ function LoginPage() {
       } else {
         navigate("/");
       }
-    } catch (error) {
+    } catch {
       toast.error("Terjadi kesalahan saat login.");
     } finally {
       // Mengakhiri status proses login
@@ -111,6 +111,9 @@ function LoginPage() {
           </button>
         </form>
 
+        <p className="mt-5 text-center text-sm text-gray-600">
+          Belum punya akun? <Link to="/register" className="font-semibold text-blue-800">Daftar di sini</Link>
+        </p>
         {/* Footer halaman */}
         <p className="mt-6 text-center text-xs text-gray-400">
           Sistem Pendaftaran Mahasiswa Baru

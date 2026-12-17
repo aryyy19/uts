@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useRegistrations } from "../utils/RegistrationContext";
 import { useStudyPrograms } from "../utils/StudyProgramContext";
+import { useAuth } from "../utils/AuthContext";
 
 // Nilai awal seluruh input formulir
 const initialForm = {
@@ -15,14 +16,23 @@ const initialForm = {
 };
 
 function RegistrationForm({ editingRegistration, onCancel }) {
+  const { user } = useAuth();
   // Mengambil fungsi CRUD pendaftaran
   const { addRegistration, updateRegistration } = useRegistrations();
 
   // Mengambil data program studi dari context terpisah
-  const { studyPrograms } = useStudyPrograms();
+  const { studyPrograms, isLoading: programsLoading, isError: programsError } = useStudyPrograms();
 
   // Menyimpan nilai input formulir
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => editingRegistration ? {
+    full_name: editingRegistration.full_name || "",
+    email: editingRegistration.email || "",
+    phone: editingRegistration.phone || "",
+    birth_date: editingRegistration.birth_date?.substring(0, 10) || "",
+    address: editingRegistration.address || "",
+    school_origin: editingRegistration.school_origin || "",
+    study_program_id: String(editingRegistration.study_program_id || ""),
+  } : { ...initialForm, email: user?.email || "" });
 
   // Menyimpan dokumen yang dipilih
   const [document, setDocument] = useState(null);
@@ -32,27 +42,6 @@ function RegistrationForm({ editingRegistration, onCancel }) {
 
   // Mengakses elemen form untuk mengosongkan input file
   const formRef = useRef(null);
-
-  // Mengisi formulir ketika pengguna memilih data untuk diedit
-  // Mengisi formulir ketika pengguna memilih data untuk diedit
-  useEffect(() => {
-    if (editingRegistration) {
-      setForm({
-        full_name: editingRegistration.full_name || "",
-        email: editingRegistration.email || "",
-        phone: editingRegistration.phone || "",
-        birth_date: editingRegistration.birth_date?.substring(0, 10) || "",
-        address: editingRegistration.address || "",
-        school_origin: editingRegistration.school_origin || "",
-        study_program_id: String(editingRegistration.study_program_id || ""),
-      });
-
-      setDocument(null);
-    } else {
-      setForm(initialForm);
-      setDocument(null);
-    }
-  }, [editingRegistration]);
 
   // Menangani perubahan nilai input
   const handleChange = (e) => {
@@ -64,7 +53,7 @@ function RegistrationForm({ editingRegistration, onCancel }) {
 
   // Mengosongkan formulir setelah proses berhasil atau dibatalkan
   const resetForm = () => {
-    setForm(initialForm);
+    setForm({ ...initialForm, email: user?.email || "" });
     setDocument(null);
     formRef.current?.reset();
   };
@@ -76,10 +65,13 @@ function RegistrationForm({ editingRegistration, onCancel }) {
 
     try {
       if (editingRegistration) {
-        // Memperbarui data menggunakan method PUT
+        const editData = new FormData();
+        Object.entries(form).forEach(([key, value]) => editData.append(key, value));
+        editData.append("_method", "PUT");
+        if (document) editData.append("document", document);
         await updateRegistration({
           id: editingRegistration.id,
-          data: form,
+          data: editData,
         });
 
         toast.success("Data pendaftaran berhasil diperbarui.");
@@ -140,6 +132,7 @@ function RegistrationForm({ editingRegistration, onCancel }) {
       </div>
 
       <form ref={formRef} onSubmit={handleSubmit}>
+        {programsError && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-700">Program studi gagal dimuat. Coba muat ulang halaman.</p>}
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* Input nama lengkap */}
           <div>
@@ -167,10 +160,12 @@ function RegistrationForm({ editingRegistration, onCancel }) {
               name="email"
               value={form.email}
               onChange={handleChange}
+              readOnly={!editingRegistration}
               placeholder="contoh@email.com"
               className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-800 focus:ring-2 focus:ring-blue-100"
               required
             />
+            {!editingRegistration && <p className="mt-1 text-xs text-gray-500">Gunakan email akun Anda.</p>}
           </div>
 
           {/* Input nomor telepon */}
@@ -232,7 +227,7 @@ function RegistrationForm({ editingRegistration, onCancel }) {
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-800 focus:ring-2 focus:ring-blue-100"
               required
             >
-              <option value="">Pilih Program Studi</option>
+              <option value="">{programsLoading ? "Memuat program studi..." : "Pilih Program Studi"}</option>
 
               {studyPrograms?.map((program) => (
                 <option key={program.id} value={program.id}>
@@ -258,11 +253,11 @@ function RegistrationForm({ editingRegistration, onCancel }) {
             />
           </div>
 
-          {/* Upload dokumen hanya untuk pendaftaran baru */}
-          {!editingRegistration && (
+          {/* Dokumen dapat ditambahkan atau diganti saat edit. */}
+          {(
             <div className="md:col-span-2">
               <label className="mb-2 block text-sm font-medium text-gray-700">
-                Upload Dokumen
+                {editingRegistration ? "Ganti Dokumen (opsional)" : "Upload Dokumen"}
               </label>
               <input
                 type="file"
@@ -276,19 +271,13 @@ function RegistrationForm({ editingRegistration, onCancel }) {
             </div>
           )}
 
-          {editingRegistration && (
-            <p className="md:col-span-2 text-xs text-gray-500">
-              Dokumen yang sudah diunggah tidak diubah melalui formulir edit
-              ini.
-            </p>
-          )}
         </div>
 
         {/* Tombol simpan dan batal */}
         <div className="mt-7 flex flex-wrap gap-3 border-t border-gray-200 pt-5">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || programsLoading || programsError}
             className="rounded-lg bg-blue-950 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting

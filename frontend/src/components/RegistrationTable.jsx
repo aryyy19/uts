@@ -1,8 +1,9 @@
 import { useRegistrations } from "../utils/RegistrationContext";
+import { registrationStatuses } from "../utils/registrationStatus";
 
-function RegistrationTable({ onEdit, onDelete }) {
+function RegistrationTable({ onEdit, onDelete, onStatus, onDocument }) {
   // Mengambil data pendaftaran dari context
-  const { registrations, isLoading, isError } = useRegistrations();
+  const { registrations, pagination, filters, setFilters, isLoading, isError } = useRegistrations();
 
   return (
     <section className="rounded-xl bg-white p-6 shadow-sm md:p-8">
@@ -16,8 +17,13 @@ function RegistrationTable({ onEdit, onDelete }) {
         </div>
 
         <span className="w-fit rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-900">
-          Total: {registrations.length} pendaftar
+          Total: {pagination?.total ?? 0} pendaftar
         </span>
+      </div>
+
+      <div className="mb-5 flex flex-wrap gap-3">
+        <input aria-label="Cari pendaftar" placeholder="Cari nama atau email" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })} className="rounded-lg border border-gray-300 px-3 py-2" />
+        <select aria-label="Filter status" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })} className="rounded-lg border border-gray-300 px-3 py-2"><option value="">Semua status</option>{registrationStatuses.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select>
       </div>
 
       <div className="overflow-x-auto">
@@ -52,7 +58,7 @@ function RegistrationTable({ onEdit, onDelete }) {
                   key={item.id}
                   className="border-b border-gray-100 hover:bg-slate-50"
                 >
-                  <td className="p-3">{index + 1}</td>
+                  <td className="p-3">{(pagination?.from || 1) + index}</td>
 
                   <td className="p-3 font-medium text-gray-800">
                     {item.full_name}
@@ -65,9 +71,7 @@ function RegistrationTable({ onEdit, onDelete }) {
                   </td>
 
                   <td className="p-3">
-                    <span className="rounded-full bg-yellow-100 px-3 py-1 text-xs font-medium text-yellow-800">
-                      {item.status}
-                    </span>
+                    <select aria-label={`Status ${item.full_name}`} value={item.status} onChange={(e) => onStatus(item.id, e.target.value)} className="rounded-lg border border-gray-300 p-2">{registrationStatuses.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}</select>
                   </td>
 
                   {/* Tombol edit dan delete */}
@@ -80,6 +84,7 @@ function RegistrationTable({ onEdit, onDelete }) {
                       >
                         Edit
                       </button>
+                      {item.document_path && <button type="button" onClick={() => onDocument(item)} className="rounded-md bg-slate-100 px-3 py-1.5 text-xs font-medium text-blue-800">Dokumen</button>}
 
                       <button
                         type="button"
@@ -102,6 +107,7 @@ function RegistrationTable({ onEdit, onDelete }) {
           </tbody>
         </table>
       </div>
+      {(pagination?.last_page || 1) > 1 && <div className="mt-5 flex items-center gap-3"><button disabled={filters.page <= 1} onClick={() => setFilters({ ...filters, page: filters.page - 1 })} className="rounded border px-3 py-1 disabled:opacity-50">Sebelumnya</button><span>Halaman {pagination.current_page} dari {pagination.last_page}</span><button disabled={filters.page >= pagination.last_page} onClick={() => setFilters({ ...filters, page: filters.page + 1 })} className="rounded border px-3 py-1 disabled:opacity-50">Berikutnya</button></div>}
     </section>
   );
 }

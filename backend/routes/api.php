@@ -11,6 +11,7 @@ Route::get('/study-programs', [StudyProgramController::class, 'index']);
 
 // Login pengguna
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register']);
 
 // Endpoint yang hanya dapat diakses setelah login
 Route::middleware('auth:sanctum')->group(function () {
@@ -26,6 +27,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Pendaftaran hanya dapat ditambahkan oleh user
     Route::post('/registrations', [RegistrationController::class, 'store'])
         ->middleware('role:user');
+    Route::get('/my-registration', [RegistrationController::class, 'mine'])->middleware('role:user');
+    Route::get('/registrations/{registration}/document', [RegistrationController::class, 'document']);
 
     // Pengelolaan data pendaftar hanya dapat dilakukan admin
     Route::middleware('role:admin')->group(function () {
@@ -44,5 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Menghapus data pendaftar
         Route::delete('/registrations/{registration}', [RegistrationController::class, 'destroy']);
+        Route::patch('/registrations/{registration}/status', [RegistrationController::class, 'updateStatus']);
+        Route::get('/registration-summary', [RegistrationController::class, 'summary']);
     });
 });

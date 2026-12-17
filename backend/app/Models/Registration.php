@@ -18,11 +18,17 @@ class Registration extends Model
         'school_origin',
         'document_path',
         'status',
+        'user_id',
     ];
 
     // Setiap pendaftaran dimiliki satu program studi
     public function studyProgram(): BelongsTo
     {
         return $this->belongsTo(StudyProgram::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }

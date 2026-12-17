@@ -1,9 +1,11 @@
 import RegistrationForm from "../components/RegistrationForm";
-import LogoutButton from "../components/LogoutButton";
+import { Link } from "react-router-dom";
+import { useRegistrations } from "../utils/RegistrationContext";
 
 function RegistrationPage() {
+  const { myRegistration, isMineLoading, isMineError } = useRegistrations();
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-8 md:px-8">
+    <div>
       <div className="mx-auto max-w-6xl">
         {/* Header halaman */}
         <div className="mb-7 rounded-xl bg-blue-950 px-6 py-8 text-white shadow-md">
@@ -21,13 +23,8 @@ function RegistrationPage() {
           </p>
         </div>
 
-        {/* Tombol untuk keluar dari akun */}
-        <div className="mb-5 flex justify-end">
-          <LogoutButton />
-        </div>
-
         {/* Formulir khusus untuk menambahkan data pendaftaran */}
-        <RegistrationForm />
+        {isMineLoading ? <p>Memeriksa pendaftaran...</p> : isMineError ? <p role="alert">Gagal memeriksa pendaftaran. Coba muat ulang halaman.</p> : myRegistration ? <section className="rounded-xl bg-white p-6"><p>Anda sudah mengirim pendaftaran.</p><Link to="/pendaftaran-saya" className="text-blue-800 underline">Lihat pendaftaran saya</Link></section> : <RegistrationForm />}
 
         {/* Footer halaman */}
         <footer className="py-6 text-center text-xs text-gray-500">

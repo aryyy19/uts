@@ -21,13 +21,13 @@ export const AuthProvider = ({ children }) => {
   // Menandakan proses pemeriksaan autentikasi
   const [isLoading, setLoading] = useState(true);
 
-  // Memperbarui informasi pengguna ketika aplikasi pertama kali dibuka
-  useEffect(() => {
-    mutateUser();
-  }, []);
-
   // Mengambil data pengguna yang sedang login dari Laravel API
   const mutateUser = useCallback(async () => {
+    if (!localStorage.getItem(API_TOKEN_LS_KEY)) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await apiClient.get("/user");
 
@@ -42,6 +42,12 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    // Pemeriksaan token memicu pembaruan state setelah respons API diterima.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    mutateUser();
+  }, [mutateUser]);
 
   // Fungsi untuk melakukan login
   const login = useCallback(
@@ -74,8 +80,13 @@ export const AuthProvider = ({ children }) => {
         };
       }
     },
-    [mutateUser],
+    [],
   );
+
+  const register = useCallback(async (data) => {
+    const response = await apiClient.post("/register", data);
+    return response.data;
+  }, []);
 
   // Fungsi untuk melakukan logout
   const logout = useCallback(async () => {
@@ -111,9 +122,10 @@ export const AuthProvider = ({ children }) => {
       isLoading,
       mutateUser,
       login,
+      register,
       logout,
     }),
-    [user, isLoading, mutateUser, login, logout],
+    [user, isLoading, mutateUser, login, register, logout],
   );
 
   return (

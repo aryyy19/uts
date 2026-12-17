@@ -27,16 +27,20 @@ function EditRegistrationPage() {
       try {
         const data = await getRegistrationById(id);
         setRegistration(data);
-      } catch (error) {
+      } catch {
         toast.error("Data pendaftar tidak ditemukan.");
-        navigate("/");
+
+        // Mengarahkan admin kembali ke halaman admin
+        navigate("/admin");
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchRegistration();
-  }, [id]);
+  // Fungsi context dibuat ulang saat render; ambil ulang hanya saat ID berubah.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, navigate]);
 
   // Menampilkan loading ketika data sedang diambil
   if (isLoading) {
@@ -70,7 +74,8 @@ function EditRegistrationPage() {
         {registration && (
           <RegistrationForm
             editingRegistration={registration}
-            onCancel={() => navigate("/")}
+            // Setelah edit atau batal, kembali ke halaman admin
+            onCancel={() => navigate("/admin")}
           />
         )}
 
